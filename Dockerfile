@@ -6,8 +6,6 @@ FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 
 FROM barichello/godot-ci:4.7.2@sha256:cdcca31e9194fd59a68a63f4b1b9c3981716819c520cd6f7966c5d72ca7246bd
 
-SHELL ["/bin/bash", "-c"]
-
 COPY --from=uv /uv /uvx /usr/local/bin/
 
 # Install only packages missing from the upstream image. The list covers the
@@ -51,10 +49,9 @@ WORKDIR /opt/godot-ci
 # image.
 RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    --mount=type=bind,source=.python-version,target=.python-version \
     --mount=type=cache,target=/root/.cache/uv \
     UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/godot-ci/venv \
-    uv sync --locked --no-dev --no-install-project
+    uv sync --locked --no-dev --no-install-project --python /usr/bin/python3
 
 ENV PATH="/opt/godot-ci/venv/bin:${PATH}"

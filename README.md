@@ -15,8 +15,8 @@ longer provision them on every run.
   the system Python packages used by scripts with a `/usr/bin/python3` shebang.
 - `uv`/`uvx` copied from the official Astral image. The Python tooling is
   declared in `pyproject.toml`, locked in `uv.lock`, and installed into a venv
-  by `uv sync`; `.python-version` selects the runtime. The venv is prepended to
-  `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while
+  by `uv sync` using the distribution's Python runtime. The venv is prepended
+  to `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while
   `/usr/bin/python3` stays available for the launcher fixture. Dependabot
   tracks the `uv` ecosystem alongside Docker and GitHub Actions.
 - The upstream home directory, editor settings and export templates are left
