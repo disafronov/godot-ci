@@ -13,7 +13,11 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 # X11/GL/audio libraries and Xvfb for graphical editor runs, lcov for coverage
 # reports, curl/zstd for downloads and cache actions, and python3
 # (/usr/bin/python3) for the launcher fixture's hardcoded shebang.
-RUN apt-get update \
+RUN rm -f /etc/apt/apt.conf.d/docker-clean
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \
+    apt-get update \
     && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
         curl \
         fontconfig \
@@ -39,8 +43,7 @@ RUN apt-get update \
         python3 \
         python3-venv \
         xvfb \
-        zstd \
-    && rm -rf /var/lib/apt/lists/*
+        zstd
 
 WORKDIR /opt/godot-ci
 
