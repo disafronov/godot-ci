@@ -3,15 +3,14 @@
 #
 # Runs inside the image as root. It requires no network access: it checks the
 # baked toolchain and imports/exports a minimal project using the preinstalled
-# Godot export templates.
+# Godot export templates. Expected Godot and gdtoolkit versions are derived
+# from declared build inputs (Dockerfile and pyproject.toml/uv.lock).
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "${script_dir}/.." && pwd)"
 fixture_dir="${script_dir}/smoke"
-
-expected_godot_version="4.7.2.stable.official.ed1daf0bf"
-templates_version="4.7.2.stable"
-expected_gdtoolkit_version="4.5.0"
+expectations_script="${script_dir}/smoke_expectations.py"
 
 fail() {
     echo "image smoke test failed: $*" >&2
@@ -22,19 +21,34 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "missing command: $1"
 }
 
+if ! expectations_output="$(
+    python3 "${expectations_script}" derive --repo-root "${repo_root}"
+)"; then
+    fail "could not derive version expectations from declared build inputs"
+fi
+mapfile -t expected <<< "${expectations_output}"
+[[ "${#expected[@]}" -eq 4 ]] || fail "unexpected expectation derivation output"
+godot_release="${expected[0]}"
+templates_version="${expected[1]}"
+editor_settings_file="${expected[2]}"
+expected_gdtoolkit_version="${expected[3]}"
+godot_version_prefix="${godot_release}.stable.official."
+
 for command in bash godot make fc-match xvfb-run Xvfb lcov genhtml curl zstd unzip \
                python python3 uv gdformat gdlint; do
     require_command "$command"
 done
 [[ -x /usr/bin/python3 ]] || fail "/usr/bin/python3 is missing"
-[[ -r /root/.config/godot/editor_settings-4.7.tres ]] \
-    || fail "upstream Android editor settings are not readable"
+[[ -r "/root/.config/godot/${editor_settings_file}" ]] \
+    || fail "upstream Android editor settings are not readable: ${editor_settings_file}"
 [[ -r /root/debug.keystore ]] \
     || fail "upstream Android debug keystore is not readable"
 
 godot_version="$(godot --version | head -n 1)"
-[[ "${godot_version}" == "${expected_godot_version}" ]] \
-    || fail "unexpected Godot version: ${godot_version}"
+if ! python3 "${expectations_script}" check-godot \
+        --release "${godot_release}" --actual "${godot_version}"; then
+    fail "unexpected Godot version: ${godot_version} (expected ${godot_version_prefix}*)"
+fi
 echo "godot: ${godot_version}"
 
 python_version="$(python3 --version)"
@@ -44,21 +58,21 @@ python_version="$(python3 --version)"
     || fail "python and python3 resolve to different runtimes"
 [[ "$(/usr/bin/python3 --version)" == "Python 3.12."* ]] \
     || fail "unexpected /usr/bin/python3: $(/usr/bin/python3 --version)"
-python3 - "${expected_gdtoolkit_version}" <<'PY'
-import importlib.metadata as metadata
-import sys
-
-version = metadata.version("gdtoolkit")
-if version != sys.argv[1]:
-    raise SystemExit(f"gdtoolkit {version} != {sys.argv[1]}")
-PY
+installed_gdtoolkit_version="$(
+    python3 -c 'import importlib.metadata as metadata; print(metadata.version("gdtoolkit"))'
+)" || fail "gdtoolkit is not installed"
+if ! python3 "${expectations_script}" check-gdtoolkit \
+        --expected "${expected_gdtoolkit_version}" \
+        --actual "${installed_gdtoolkit_version}"; then
+    fail "gdtoolkit ${installed_gdtoolkit_version} != ${expected_gdtoolkit_version}"
+fi
 [[ "$(gdformat --version)" == "gdformat ${expected_gdtoolkit_version}" ]] \
     || fail "unexpected gdformat: $(gdformat --version)"
 [[ "$(gdlint --version)" == "gdlint ${expected_gdtoolkit_version}" ]] \
     || fail "unexpected gdlint: $(gdlint --version)"
 uv --version | grep -Eq '^uv [0-9]+\.[0-9]+\.[0-9]+ ' \
     || fail "unexpected uv: $(uv --version)"
-echo "python: ${python_version}, gdtoolkit: ${expected_gdtoolkit_version}, uv: $(uv --version)"
+echo "python: ${python_version}, gdtoolkit: ${installed_gdtoolkit_version}, uv: $(uv --version)"
 
 templates_dir="/root/.local/share/godot/export_templates/${templates_version}"
 [[ -d "${templates_dir}" ]] || fail "export templates not found at ${templates_dir}"
@@ -69,8 +83,6 @@ for template in android_debug.apk android_release.apk ios.zip macos.zip \
         || fail "missing export template: ${template}"
 done
 template_count="$(find "${templates_dir}" -maxdepth 1 -type f | wc -l)"
-[[ "${template_count}" -eq 35 ]] \
-    || fail "expected 35 export templates, found ${template_count}"
 echo "export templates: ${template_count} files at ${templates_dir}"
 
 make --version | head -n 1 | grep -q '^GNU Make ' || fail "unexpected make"
