@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Smoke test for the preprovisioned Godot CI image.
 #
-# Runs inside the image as root or as an unprivileged UID. It requires no
-# network access: it checks the baked toolchain and imports/exports a minimal
-# project using the preinstalled Godot export templates.
+# Runs inside the image as root. It requires no network access: it checks the
+# baked toolchain and imports/exports a minimal project using the preinstalled
+# Godot export templates.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -22,25 +22,13 @@ require_command() {
     command -v "$1" >/dev/null 2>&1 || fail "missing command: $1"
 }
 
-# GitHub Actions job containers use HOME=/github/home. Both the home and every
-# XDG directory must stay writable for root and for unprivileged job users.
-[[ "${HOME:-}" == "/github/home" ]] || fail "HOME is '${HOME:-}', expected /github/home"
-for variable in HOME XDG_CONFIG_HOME XDG_CACHE_HOME XDG_DATA_HOME XDG_STATE_HOME; do
-    directory="${!variable:-}"
-    [[ -n "$directory" ]] || fail "${variable} is not set"
-    [[ -d "$directory" ]] || fail "${variable} directory does not exist: ${directory}"
-    probe="${directory}/.image-smoke-$$"
-    : >"${probe}" || fail "${variable} directory is not writable: ${directory}"
-    rm -f "${probe}"
-done
-
 for command in bash godot make fc-match xvfb-run Xvfb lcov genhtml curl zstd unzip \
                python python3 python3.13 pip pip3 uv gdformat gdlint; do
     require_command "$command"
 done
 [[ -x /usr/bin/python3 ]] || fail "/usr/bin/python3 is missing"
-[[ -r "${XDG_CONFIG_HOME}/godot/editor_settings-4.7.tres" ]] \
-    || fail "Android editor settings are not readable"
+[[ -r /root/.config/godot/editor_settings-4.7.tres ]] \
+    || fail "upstream Android editor settings are not readable"
 [[ -r /root/debug.keystore ]] \
     || fail "upstream Android debug keystore is not readable"
 
@@ -72,7 +60,7 @@ uv --version | grep -Eq '^uv [0-9]+\.[0-9]+\.[0-9]+ ' \
     || fail "unexpected uv: $(uv --version)"
 echo "python: ${python_version}, gdtoolkit: ${expected_gdtoolkit_version}, uv: $(uv --version)"
 
-templates_dir="${XDG_DATA_HOME}/godot/export_templates/${templates_version}"
+templates_dir="/root/.local/share/godot/export_templates/${templates_version}"
 [[ -d "${templates_dir}" ]] || fail "export templates not found at ${templates_dir}"
 for template in android_debug.apk android_release.apk ios.zip macos.zip \
                 linux_debug.x86_64 linux_release.x86_64 \
@@ -80,7 +68,7 @@ for template in android_debug.apk android_release.apk ios.zip macos.zip \
     [[ -s "${templates_dir}/${template}" ]] \
         || fail "missing export template: ${template}"
 done
-template_count="$(find -L "${templates_dir}" -maxdepth 1 -type f | wc -l)"
+template_count="$(find "${templates_dir}" -maxdepth 1 -type f | wc -l)"
 [[ "${template_count}" -eq 35 ]] \
     || fail "expected 35 export templates, found ${template_count}"
 echo "export templates: ${template_count} files at ${templates_dir}"

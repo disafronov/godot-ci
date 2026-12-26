@@ -10,7 +10,6 @@ SHELL ["/bin/bash", "-c"]
 
 ARG PYTHON_VERSION=3.13.18
 ARG GDTOOLKIT_VERSION=4.5.0
-ARG GODOT_VERSION=4.7.2
 
 COPY --from=uv /uv /uvx /usr/local/bin/
 
@@ -46,48 +45,16 @@ RUN apt-get update \
         zstd \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv and a managed Python 3.13 runtime with the pinned gdtoolkit.
-# The venv is prepended to PATH so python/python3 resolve to 3.13 while
-# /usr/bin/python3 remains the Ubuntu 3.12 interpreter expected by the
-# hardcoded shebang in the launcher fixture.
+# Install Python 3.13 and pinned gdtoolkit in a venv outside home. The uv cache
+# is a build-only cache mount and is not stored in the image.
 ENV UV_PYTHON_INSTALL_DIR=/opt/godot-ci/python \
-    UV_CACHE_DIR=/opt/godot-ci/cache/uv
+    UV_LINK_MODE=copy \
+    PATH="/opt/godot-ci/venv/bin:${PATH}"
 
-RUN set -eux; \
-    uv python install "${PYTHON_VERSION}"; \
+RUN --mount=type=cache,target=/root/.cache/uv \
+    set -eux; \
+    export UV_CACHE_DIR=/root/.cache/uv; \
+    uv python install --no-bin "${PYTHON_VERSION}"; \
     python_bin="$(uv python find "${PYTHON_VERSION}")"; \
     uv venv --python "${python_bin}" --seed /opt/godot-ci/venv; \
-    uv pip install --python /opt/godot-ci/venv/bin/python "gdtoolkit==${GDTOOLKIT_VERSION}"; \
-    ln -sf /opt/godot-ci/venv/bin/gdformat /usr/local/bin/gdformat; \
-    ln -sf /opt/godot-ci/venv/bin/gdlint /usr/local/bin/gdlint; \
-    chmod -R a+rX /opt/godot-ci/python /opt/godot-ci/venv
-
-# Follow GitHub Actions job-container conventions explicitly: bash is selected
-# above; HOME is the conventional /github/home; all XDG directories are
-# writable by root and by unprivileged UIDs. Export templates and the Android
-# editor settings stay in the upstream locations under /root. The templates
-# are exposed through XDG_DATA_HOME with a symlink, and /root stays traversable
-# (execute-only) so a non-root job user can read them without copying 2 GB.
-ENV HOME=/github/home \
-    XDG_CONFIG_HOME=/opt/godot-ci/config \
-    XDG_CACHE_HOME=/opt/godot-ci/cache \
-    XDG_DATA_HOME=/opt/godot-ci/data \
-    XDG_STATE_HOME=/opt/godot-ci/state \
-    PIP_CACHE_DIR=/opt/godot-ci/cache/pip \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    PIP_ROOT_USER_ACTION=ignore \
-    GODOT_VERSION=${GODOT_VERSION} \
-    PATH=/opt/godot-ci/venv/bin:/usr/lib/android-sdk/cmdline-tools/cmdline-tools/bin:/opt/butler/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-
-RUN set -eux; \
-    mkdir -p /github/home \
-             /opt/godot-ci/config \
-             /opt/godot-ci/cache \
-             /opt/godot-ci/data/godot \
-             /opt/godot-ci/state; \
-    cp -a /root/.config/godot /opt/godot-ci/config/; \
-    chmod -R a+rwX /opt/godot-ci/config; \
-    ln -s /root/.local/share/godot/export_templates /opt/godot-ci/data/godot/export_templates; \
-    chmod 711 /root; \
-    chmod 1777 /github/home /opt/godot-ci/config /opt/godot-ci/cache \
-        /opt/godot-ci/data /opt/godot-ci/data/godot /opt/godot-ci/state
+    uv pip install --python /opt/godot-ci/venv/bin/python "gdtoolkit==${GDTOOLKIT_VERSION}"
