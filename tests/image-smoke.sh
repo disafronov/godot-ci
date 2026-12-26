@@ -23,7 +23,7 @@ require_command() {
 }
 
 for command in bash godot make fc-match xvfb-run Xvfb lcov genhtml curl zstd unzip \
-               python python3 python3.13 pip pip3 uv gdformat gdlint; do
+               python python3 python3.13 uv gdformat gdlint; do
     require_command "$command"
 done
 [[ -x /usr/bin/python3 ]] || fail "/usr/bin/python3 is missing"

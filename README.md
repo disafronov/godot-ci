@@ -12,11 +12,13 @@ longer provision them on every run.
 ## Image contents
 
 - Linux/X11/GL/audio libraries, fontconfig, make, Xvfb, lcov, curl, zstd, and
-  the system `python3` used by scripts with a `/usr/bin/python3` shebang.
-- `uv`/`uvx` copied from the official Astral image, with a managed Python
-  runtime and pinned gdtoolkit in a venv. The venv is prepended to `PATH`, so
-  `python`, `python3`, `gdformat` and `gdlint` use it while `/usr/bin/python3`
-  stays available for the launcher fixture.
+  the system Python packages used by scripts with a `/usr/bin/python3` shebang.
+- `uv`/`uvx` copied from the official Astral image. The Python tooling is
+  declared in `pyproject.toml`, locked in `uv.lock`, and installed into a venv
+  by `uv sync`; `.python-version` selects the runtime. The venv is prepended to
+  `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while
+  `/usr/bin/python3` stays available for the launcher fixture. Dependabot
+  tracks the `uv` ecosystem alongside Docker and GitHub Actions.
 - The upstream home directory, editor settings and export templates are left
   untouched. Nano Coverage stays in the game workflow because it is a native
   Godot extension matched to the project; MCP Python packages are still

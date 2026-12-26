@@ -31,6 +31,5 @@ jobs:
         shell: bash
         run: |
           docker run --rm --platform linux/amd64 \
-            --env HOME=/root \
             --volume "$PWD:/smoke-src:ro" \
             godot-ci:smoke bash /smoke-src/tests/image-smoke.sh
