@@ -17,5 +17,5 @@ The upstream image supplies the Godot editor, export templates, Android SDK/NDK,
 
 ## Test and release
 
-- `.github/workflows/test.yml` builds the image and runs `tests/image-smoke.sh` inside it. The smoke test is offline and checks the Godot version, export templates, system tools, Python/gdtoolkit, uv, coverage reporting with `genhtml`, project import under Xvfb, Linux and Web exports, and the exported Linux binary.
+- `.github/workflows/test.yml` runs the expectation derivation unit tests, waits for the `pr-<number>-<sha>` image published by `docker.yml`, and runs `tests/image-smoke.sh` inside it. The smoke test is offline and derives the expected Godot release, template and editor-settings names from the `barichello/godot-ci` tag in `Dockerfile` and the gdtoolkit version from `pyproject.toml`/`uv.lock`; it then checks the Godot version, required export templates, system tools, Python/gdtoolkit, uv, coverage reporting with `genhtml`, project import under Xvfb, Linux and Web exports, and the exported Linux binary.
 - `.github/workflows/docker.yml` (inherited from the template) builds and publishes `ghcr.io/disafronov/godot-ci` on pull requests and release tags, with the inherited Semantic Release rules. Release rules are unchanged; do not publish a release manually.
