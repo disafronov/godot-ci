@@ -1,0 +1,42 @@
+---
+name: Test
+
+"on":
+  pull_request:
+    branches:
+      - main
+      - rc
+  workflow_dispatch:
+
+concurrency:
+  group: test-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  image-smoke:
+    name: Image smoke
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build image
+        shell: bash
+        run: docker build --platform linux/amd64 --tag godot-ci:smoke .
+
+      - name: Smoke test as root
+        shell: bash
+        run: |
+          docker run --rm --platform linux/amd64 \
+            --volume "$PWD:/smoke-src:ro" \
+            godot-ci:smoke bash /smoke-src/tests/image-smoke.sh
+
+      - name: Smoke test as non-root
+        shell: bash
+        run: |
+          docker run --rm --platform linux/amd64 --user 1001:1001 \
+            --volume "$PWD:/smoke-src:ro" \
+            godot-ci:smoke bash /smoke-src/tests/image-smoke.sh
