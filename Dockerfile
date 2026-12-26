@@ -57,4 +57,4 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv python install --no-bin "${PYTHON_VERSION}"; \
     python_bin="$(uv python find "${PYTHON_VERSION}")"; \
     uv venv --python "${python_bin}" --seed /opt/godot-ci/venv; \
-    uv pip install --python /opt/godot-ci/venv/bin/python "gdtoolkit==${GDTOOLKIT_VERSION}"
+    VIRTUAL_ENV=/opt/godot-ci/venv uv pip install "gdtoolkit==${GDTOOLKIT_VERSION}"
