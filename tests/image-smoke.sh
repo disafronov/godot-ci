@@ -23,7 +23,7 @@ require_command() {
 }
 
 for command in bash godot make fc-match xvfb-run Xvfb lcov genhtml curl zstd unzip \
-               python python3 python3.13 uv gdformat gdlint; do
+               python python3 uv gdformat gdlint; do
     require_command "$command"
 done
 [[ -x /usr/bin/python3 ]] || fail "/usr/bin/python3 is missing"
@@ -38,7 +38,7 @@ godot_version="$(godot --version | head -n 1)"
 echo "godot: ${godot_version}"
 
 python_version="$(python3 --version)"
-[[ "${python_version}" == "Python 3.13."* ]] \
+[[ "${python_version}" == "Python 3.12."* ]] \
     || fail "unexpected python3: ${python_version}"
 [[ "$(python --version)" == "${python_version}" ]] \
     || fail "python and python3 resolve to different runtimes"
