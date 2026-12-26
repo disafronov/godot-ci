@@ -6,7 +6,6 @@ name: Test
     branches:
       - main
       - rc
-  workflow_dispatch:
 
 concurrency:
   group: test-${{ github.event.pull_request.number || github.ref }}
@@ -18,18 +17,53 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Build image
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Wait for published image from docker.yml
+        timeout-minutes: 20
+        env:
+          REGISTRY: ghcr.io
+          IMAGE_NAME: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_SHA: ${{ github.event.pull_request.head.sha }}
         shell: bash
-        run: docker build --platform linux/amd64 --tag godot-ci:smoke .
+        run: |
+          set -euo pipefail
+          SHORT_SHA="${PR_SHA:0:7}"
+          IMAGE_SHA="${REGISTRY}/${IMAGE_NAME}:pr-${PR_NUMBER}-${SHORT_SHA}"
+          echo "Waiting for immutable image: ${IMAGE_SHA}"
+          deadline=$((SECONDS + 20 * 60))
+          while (( SECONDS < deadline )); do
+            if docker manifest inspect "${IMAGE_SHA}" >/dev/null 2>&1; then
+              echo "Image is available: ${IMAGE_SHA}"
+              echo "IMAGE_REF=${IMAGE_SHA}" >> "${GITHUB_ENV}"
+              exit 0
+            fi
+            echo "Image not yet available, sleeping 15s..."
+            sleep 15
+          done
+          echo "Timed out waiting for ${IMAGE_SHA} after 20 minutes" >&2
+          exit 1
 
       - name: Smoke test
         shell: bash
         run: |
-          docker run --rm --platform linux/amd64 \
+          set -euo pipefail
+          docker pull "${IMAGE_REF}"
+          docker run --rm \
             --volume "$PWD:/smoke-src:ro" \
-            godot-ci:smoke bash /smoke-src/tests/image-smoke.sh
+            "${IMAGE_REF}" bash /smoke-src/tests/image-smoke.sh
