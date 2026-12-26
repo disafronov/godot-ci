@@ -24,8 +24,7 @@ longer provision them on every run.
   Godot extension matched to the project; MCP Python packages are still
   resolved by `uv run --with ...` at test time.
 - The image is built for `linux/amd64` only. The upstream base image has no
-  `linux/arm64` manifest, so the inherited Docker workflow is restricted to
-  that platform.
+  `linux/arm64` manifest.
 
 ## Runtime conventions
 
