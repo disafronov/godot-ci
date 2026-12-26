@@ -47,13 +47,13 @@ RUN apt-get update \
 
 # Install Python 3.13 and pinned gdtoolkit in a venv outside home. The uv cache
 # is a build-only cache mount and is not stored in the image.
-ENV UV_PYTHON_INSTALL_DIR=/opt/godot-ci/python \
-    UV_LINK_MODE=copy \
-    PATH="/opt/godot-ci/venv/bin:${PATH}"
+ENV PATH="/opt/godot-ci/venv/bin:${PATH}"
 
 RUN --mount=type=cache,target=/root/.cache/uv \
     set -eux; \
-    export UV_CACHE_DIR=/root/.cache/uv; \
+    export UV_CACHE_DIR=/root/.cache/uv \
+        UV_PYTHON_INSTALL_DIR=/opt/godot-ci/python \
+        UV_LINK_MODE=copy; \
     uv python install --no-bin "${PYTHON_VERSION}"; \
     python_bin="$(uv python find "${PYTHON_VERSION}")"; \
     uv venv --python "${python_bin}" --seed /opt/godot-ci/venv; \
