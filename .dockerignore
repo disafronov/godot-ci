@@ -1,0 +1,7 @@
+# The image derives from the upstream base image and copies nothing from the
+# repository; keep the build context to the Dockerfile.
+.git
+.github
+README.md
+LICENSE
+tests
