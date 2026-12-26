@@ -2,15 +2,17 @@
 # The tag is pinned to the linux/amd64 manifest digest. The upstream tag has
 # no linux/arm64 manifest, so only linux/amd64 is built and published.
 
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
+
 FROM barichello/godot-ci:4.7.2@sha256:cdcca31e9194fd59a68a63f4b1b9c3981716819c520cd6f7966c5d72ca7246bd
 
 SHELL ["/bin/bash", "-c"]
 
-ARG UV_VERSION=0.14.0
-ARG UV_SHA256=5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
 ARG PYTHON_VERSION=3.13.18
 ARG GDTOOLKIT_VERSION=4.5.0
 ARG GODOT_VERSION=4.7.2
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 # Install only packages missing from the upstream image. The list covers the
 # game CI jobs: fontconfig for every Godot process, make for the Makefile,
@@ -52,18 +54,6 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/godot-ci/python \
     UV_CACHE_DIR=/opt/godot-ci/cache/uv
 
 RUN set -eux; \
-    arch="$(dpkg --print-architecture)"; \
-    case "$arch" in \
-        amd64) uv_arch="x86_64" ;; \
-        *) echo "Unsupported architecture: ${arch}" >&2; exit 1 ;; \
-    esac; \
-    curl -fsSL --retry 3 -o /tmp/uv.tar.gz \
-        "https://github.com/astral-sh/uv/releases/download/${UV_VERSION}/uv-${uv_arch}-unknown-linux-gnu.tar.gz"; \
-    echo "${UV_SHA256}  /tmp/uv.tar.gz" | sha256sum -c -; \
-    tar -xzf /tmp/uv.tar.gz -C /tmp; \
-    install -m 0755 "/tmp/uv-${uv_arch}-unknown-linux-gnu/uv" /usr/local/bin/uv; \
-    install -m 0755 "/tmp/uv-${uv_arch}-unknown-linux-gnu/uvx" /usr/local/bin/uvx; \
-    rm -rf /tmp/uv.tar.gz "/tmp/uv-${uv_arch}-unknown-linux-gnu"; \
     uv python install "${PYTHON_VERSION}"; \
     python_bin="$(uv python find "${PYTHON_VERSION}")"; \
     uv venv --python "${python_bin}" --seed /opt/godot-ci/venv; \
