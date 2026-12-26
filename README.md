@@ -1,45 +1,21 @@
 # godot-ci
 
-Preprovisioned Godot CI image for `disafronov/greed-is-not-good`, derived from
-the upstream `barichello/godot-ci` image and published as
-`ghcr.io/disafronov/godot-ci`.
+Preprovisioned Godot CI image for `disafronov/greed-is-not-good`, derived from the upstream `barichello/godot-ci` image and published as `ghcr.io/disafronov/godot-ci`.
 
-The upstream image supplies the Godot editor, export templates, Android
-SDK/NDK, Java, butler and the other base tools. This image only installs the
-missing packages and Python tooling that the game workflows need, so jobs no
-longer provision them on every run.
+The upstream image supplies the Godot editor, export templates, Android SDK/NDK, Java, butler and the other base tools. This image only installs the missing packages and Python tooling that the game workflows need, so jobs no longer provision them on every run.
 
 ## Image contents
 
-- Linux/X11/GL/audio libraries, fontconfig, make, Xvfb, lcov, curl, zstd, and
-  the system Python packages used by scripts with a `/usr/bin/python3` shebang.
-- `uv`/`uvx` copied from the official Astral image. The Python tooling is
-  declared in `pyproject.toml`, locked in `uv.lock`, and installed into a venv
-  by `uv sync` using the distribution's Python runtime. The venv is prepended
-  to `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while
-  `/usr/bin/python3` stays available for the launcher fixture. Dependabot
-  tracks the `uv` ecosystem alongside Docker and GitHub Actions.
-- The upstream home directory, editor settings and export templates are left
-  untouched. Nano Coverage stays in the game workflow because it is a native
-  Godot extension matched to the project; MCP Python packages are still
-  resolved by `uv run --with ...` at test time.
-- The image is built for `linux/amd64` only. The upstream base image has no
-  `linux/arm64` manifest.
+- Linux/X11/GL/audio libraries, fontconfig, make, Xvfb, lcov, curl, zstd, and the system Python packages used by scripts with a `/usr/bin/python3` shebang.
+- `uv`/`uvx` copied from the official Astral image. The Python tooling is declared in `pyproject.toml`, locked in `uv.lock`, and installed into a venv by `uv sync` using the distribution's Python runtime. The venv is prepended to `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while `/usr/bin/python3` stays available for the launcher fixture. Dependabot tracks the `uv` ecosystem alongside Docker and GitHub Actions.
+- The upstream home directory, editor settings and export templates are left untouched. Nano Coverage stays in the game workflow because it is a native Godot extension matched to the project; MCP Python packages are still resolved by `uv run --with ...` at test time.
+- The image is built for `linux/amd64` only. The upstream base image has no `linux/arm64` manifest.
 
 ## Runtime conventions
 
-- `SHELL` is bash. GitHub Actions still defaults `run` steps inside a job
-  container to `sh`, so workflows using this image must set
-  `defaults.run.shell: bash`.
+- `SHELL` is bash. GitHub Actions still defaults `run` steps inside a job container to `sh`, so workflows using this image must set `defaults.run.shell: bash`.
 
 ## Test and release
 
-- `.github/workflows/test.yml` builds the image and runs
-  `tests/image-smoke.sh` inside it. The smoke test is offline and checks the
-  Godot version, export templates, system tools, Python/gdtoolkit, uv,
-  coverage reporting with `genhtml`, project import under Xvfb, Linux and Web
-  exports, and the exported Linux binary.
-- `.github/workflows/docker.yml` (inherited from the template) builds and
-  publishes `ghcr.io/disafronov/godot-ci` on pull requests and release tags,
-  with the inherited Semantic Release rules. Release rules are unchanged; do
-  not publish a release manually.
+- `.github/workflows/test.yml` builds the image and runs `tests/image-smoke.sh` inside it. The smoke test is offline and checks the Godot version, export templates, system tools, Python/gdtoolkit, uv, coverage reporting with `genhtml`, project import under Xvfb, Linux and Web exports, and the exported Linux binary.
+- `.github/workflows/docker.yml` (inherited from the template) builds and publishes `ghcr.io/disafronov/godot-ci` on pull requests and release tags, with the inherited Semantic Release rules. Release rules are unchanged; do not publish a release manually.
