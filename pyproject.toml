@@ -1,6 +1,6 @@
 [project]
 name = "godot-ci"
-version = "1.0.2"
+version = "1.1.0"
 description = "Python tooling dependencies for the Godot CI image"
 requires-python = ">=3.12"
 dependencies = [
