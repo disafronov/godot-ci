@@ -47,14 +47,9 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
 
 WORKDIR /opt/godot-ci
 
-# Install the declarative Python tooling from pyproject.toml and uv.lock into
-# a venv. The uv cache is a build-only cache mount and is not stored in the
-# image.
+# Install locked tooling into the distribution Python's local scheme.
+# Keep the uv cache outside the image.
 RUN --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=cache,target=/root/.cache/uv \
-    UV_LINK_MODE=copy \
-    UV_PROJECT_ENVIRONMENT=/opt/godot-ci/venv \
-    uv sync --locked --no-dev --no-install-project --python /usr/bin/python3
-
-ENV PATH="/opt/godot-ci/venv/bin:${PATH}"
+    bash -o pipefail -c 'uv export --locked --no-dev --no-emit-project --format requirements-txt | UV_LINK_MODE=copy uv pip install --system --break-system-packages --python /usr/bin/python3 -r -'
