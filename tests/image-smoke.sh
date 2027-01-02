@@ -35,7 +35,7 @@ expected_gdtoolkit_version="${expected[3]}"
 godot_version_prefix="${godot_release}.stable.official."
 
 for command in bash godot make fc-match xvfb-run Xvfb lcov genhtml curl zstd unzip \
-               python python3 uv gdformat gdlint; do
+               python python3 uv gdformat gdlint pre-commit; do
     require_command "$command"
 done
 [[ -x /usr/bin/python3 ]] || fail "/usr/bin/python3 is missing"
@@ -74,6 +74,23 @@ fi
     || fail "unexpected gdformat: $(gdformat --version)"
 [[ "$(gdlint --version)" == "gdlint ${expected_gdtoolkit_version}" ]] \
     || fail "unexpected gdlint: $(gdlint --version)"
+expected_pre_commit_version="$(python3 - "${repo_root}" <<'PY'
+import sys
+import tomllib
+from pathlib import Path
+
+root = Path(sys.argv[1])
+project = tomllib.loads((root / "pyproject.toml").read_text())
+lock = tomllib.loads((root / "uv.lock").read_text())
+pins = [dep.removeprefix("pre-commit==") for dep in project["project"]["dependencies"] if dep.startswith("pre-commit==")]
+versions = [pkg["version"] for pkg in lock["package"] if pkg["name"] == "pre-commit"]
+assert len(pins) == 1 and pins == versions
+print(pins[0])
+PY
+)" || fail "inconsistent pre-commit declaration"
+[[ "$(command -v pre-commit)" == "/usr/local/bin/pre-commit" ]] || fail "unexpected pre-commit location"
+[[ "$(pre-commit --version)" == "pre-commit ${expected_pre_commit_version}" ]] || fail "unexpected pre-commit version"
+[[ "$(/usr/bin/python3 -m pre_commit --version)" == "pre-commit ${expected_pre_commit_version}" ]] || fail "pre-commit is not available to system Python"
 uv --version | grep -Eq '^uv [0-9]+\.[0-9]+\.[0-9]+ ' \
     || fail "unexpected uv: $(uv --version)"
 echo "python: ${python_version}, gdtoolkit: ${installed_gdtoolkit_version}, uv: $(uv --version)"
