@@ -59,8 +59,12 @@ python_version="$(python3 --version)"
 [[ "$(/usr/bin/python3 --version)" == "Python 3.12."* ]] \
     || fail "unexpected /usr/bin/python3: $(/usr/bin/python3 --version)"
 installed_gdtoolkit_version="$(
-    python3 -c 'import importlib.metadata as metadata; print(metadata.version("gdtoolkit"))'
+    /usr/bin/python3 -c 'import importlib.metadata as metadata; print(metadata.version("gdtoolkit"))'
 )" || fail "gdtoolkit is not installed"
+/usr/bin/python3 -c 'import sysconfig, pathlib, gdtoolkit, lark; assert sysconfig.get_default_scheme() == "posix_local"; root = pathlib.Path(sysconfig.get_path("purelib")); assert root.is_relative_to("/usr/local"); assert pathlib.Path(gdtoolkit.__file__).is_relative_to(root); assert pathlib.Path(lark.__file__).is_relative_to(root)' \
+    || fail "Python tooling is not installed in the local system scheme"
+[[ "$(command -v gdformat)" == "/usr/local/bin/gdformat" ]] || fail "unexpected gdformat location"
+[[ "$(command -v gdlint)" == "/usr/local/bin/gdlint" ]] || fail "unexpected gdlint location"
 if ! python3 "${expectations_script}" check-gdtoolkit \
         --expected "${expected_gdtoolkit_version}" \
         --actual "${installed_gdtoolkit_version}"; then

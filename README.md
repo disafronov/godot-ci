@@ -7,7 +7,7 @@ The upstream image supplies the Godot editor, export templates, Android SDK/NDK,
 ## Image contents
 
 - Linux/X11/GL/audio libraries, fontconfig, make, Xvfb, lcov, curl, zstd, and the system Python packages used by scripts with a `/usr/bin/python3` shebang.
-- `uv`/`uvx` copied from the official Astral image. The Python tooling is declared in `pyproject.toml`, locked in `uv.lock`, and installed into a venv by `uv sync` using the distribution's Python runtime. The venv is prepended to `PATH`, so `python`, `python3`, `gdformat` and `gdlint` use it while `/usr/bin/python3` stays available for the launcher fixture. Dependabot tracks the `uv` ecosystem alongside Docker and GitHub Actions.
+- `uv`/`uvx` copied from the official Astral image. The Python tooling is declared in `pyproject.toml`, locked in `uv.lock`, and installed using the distribution Python's local installation scheme (`/usr/local`) via `uv export --locked` and `uv pip install`. No additional virtual environment or PATH override is needed; `/usr/bin/python3` can import the same tooling used by `gdformat` and `gdlint`. Dependabot tracks the `uv` ecosystem alongside Docker and GitHub Actions.
 - The upstream home directory, editor settings and export templates are left untouched. Nano Coverage stays in the game workflow because it is a native Godot extension matched to the project; MCP Python packages are still resolved by `uv run --with ...` at test time.
 - The image is built for `linux/amd64` only. The upstream base image has no `linux/arm64` manifest.
 
